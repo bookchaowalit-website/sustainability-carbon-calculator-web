@@ -16,16 +16,16 @@ flowchart TD
   NEW --> VALID{"ชื่อไม่ว่างและจำนวนเป็นบวก?"}
   VALID -->|ไม่| BLOCK["ปุ่ม Add ถูกปิด + ข้อความ error ไม่เพิ่มบรรทัด"]
   VALID -->|ใช่| ADD["addActivity: หน่วยและ factor ตามค่าเริ่มต้นของหมวด, id ใหม่ไม่ซ้ำ id ที่ยัง Undo ได้"]
-  ADD --> TOTALS
+  ADD -->|"ถ้า filter เป็นหมวดอื่น สลับไปหมวดของบรรทัดใหม่ (All ไม่เปลี่ยน)"| TOTALS
   FILTER --> RM["Remove บรรทัด: เอาออกจากรายการทันที"]
-  RM --> UNDO["toast Undo 6 วินาที (ตั้งใหม่ทุกครั้งที่ลบ) ไม่ปิดขณะโฟกัสอยู่"]
-  UNDO -->|กด Undo| RESTORE["คืนบรรทัดที่ตำแหน่งเดิม"]
-  UNDO -->|หมดเวลา/ปิด| GONE["บรรทัดหายถาวรจนกว่าจะ reload"]
+  RM --> UNDO["toast Undo 6 วินาที: ลบหลายครั้งสะสมเป็นชุดเดียวและนับเวลาใหม่ทั้งชุด; ไม่ปิดขณะโฟกัสอยู่"]
+  UNDO -->|กด Undo ครั้งเดียว| RESTORE["คืนทุกบรรทัดในชุดที่ตำแหน่งเดิม"]
+  UNDO -->|หมดเวลา/ปิด| GONE["Undo ไม่ได้อีก; reload เป็นการรีเซ็ตกลับ 3 บรรทัดตัวอย่าง ไม่ใช่การกู้บรรทัดที่ลบ"]
   RESTORE --> TOTALS
   PAGE -.-> RELOAD["reload = กลับเป็น 3 บรรทัดตัวอย่าง (ไม่มี storage)"]
-  PAGE -.-> SENTRY["error เท่านั้นส่ง Sentry เมื่อมี NEXT_PUBLIC_SENTRY_DSN, scrubEvent ตัดข้อมูลส่วนบุคคล"]
-  CI["push/PR เข้า main: CI กลาง + security scan"] --> DEPLOY["Vercel Git deploy ของ main [ต้องยืนยัน]"]
-  DEPLOY --> PAGE
+  PAGE -.-> SENTRY["error เท่านั้นส่ง Sentry เมื่อมี NEXT_PUBLIC_SENTRY_DSN, scrubEvent ลบ request/user/breadcrumbs/extra, ตัด query/fragment ในข้อความ error และ URL (ข้อมูลอื่นในข้อความ error ยังส่งได้)"]
+  CI["push/PR เข้า main: CI กลาง + security scan (ตรวจอย่างเดียว ไม่มี job deploy)"]
+  DEPLOY["push เข้า main: Vercel Git integration deploy (ไม่ทราบว่ารอ CI หรือไม่) [ต้องยืนยัน]"] --> PAGE
 ```
 
 Sources: `app/page.tsx`, `lib/carbon.ts`, `lib/sentry.ts`, `lib/site.ts`, `app/robots.ts`, `app/sitemap.ts`, `instrumentation.ts`, `.github/workflows/ci.yml`, `PRODUCT.md`, `README.md`
